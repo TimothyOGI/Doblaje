@@ -85,11 +85,13 @@ N1 - La caja/_descartadas/          tomas descartadas (no se borran)
 seleccion.json                      toma elegida por línea, mi personaje, sincronía, volumen
 export/N1 - La caja (voces).wav     pista de voces con las tomas elegidas ya puestas
 export/N1 - La caja (mezcla con música).wav
+export/N1 - La caja.mp4             (botón "Exportar video") el video con el doblaje ya puesto
 ```
 
 Cada toma empieza 0.5 s antes de `t0` de su línea y dura hasta 1 s después de `t1`.
-Para devolverle al dueño un video ya doblado: tomar `export/... (mezcla con música).wav` y unirlo al
-video con `ffmpeg -i video.mp4 -i mezcla.wav -map 0:v -map 1:a -c:v copy -c:a aac salida.mp4`.
+"Exportar video" une la mezcla con el `video` de la parte sin recomprimir la imagen; si la parte no tiene
+video, arma uno de 1920×1080 con las ilustraciones de `cues` en sus tiempos. Lo hace `fs:video` en
+`main.js` con el ffmpeg incluido en la app (en desarrollo usa el `ffmpeg` del sistema).
 
 ## Código
 
@@ -97,7 +99,7 @@ video con `ffmpeg -i video.mp4 -i mezcla.wav -map 0:v -map 1:a -c:v copy -c:a aa
   Funciona también abierto directo en Chrome/Edge; dentro de Electron usa `window.nativeFS`.
 - `main.js`, `preload.js` — ventana de Electron y acceso a disco (`fs:*`). `--proyecto=RUTA` abre un paquete.
 - `installer.nsi`, `construir-windows.sh` — instalador de Windows desde Linux, sin wine (`npm run windows`,
-  queda en `dist/Instalar-Estudio-de-doblaje.exe`, ~90 MB; no está firmado: Windows muestra SmartScreen).
+  queda en `dist/Instalar-Estudio-de-doblaje.exe`, ~115 MB; baja `ffmpeg.exe` a `vendor/`, que no va en git; no está firmado: Windows muestra SmartScreen).
 - `pruebas/prueba.js` — prueba de humo con micrófono simulado (`npm run prueba`). Correrla tras cualquier cambio.
 - `herramientas/validar_paquete.py` — revisa un paquete.
 

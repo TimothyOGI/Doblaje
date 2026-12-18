@@ -146,8 +146,9 @@
       <label class="l"><span><b>Volumen de tomas:</b> <span id="ganV"></span></span><input type="range" id="gan" min="-12" max="24" step="1"></label>
     </div>
     <div class="grp">
-      <button id="expBtn">Exportar esta parte (WAV)</button>
-      <p class="hint">Crea en la carpeta <code>export</code> la pista de voces con tus tomas ya puestas, y otra con música.</p>
+      <button id="expVidBtn" hidden>🎬 Exportar video con el doblaje (MP4)</button>
+      <button id="expBtn">Exportar solo el audio (WAV)</button>
+      <p class="hint">Todo queda en la carpeta <code>export</code> del proyecto: el video con tus tomas ya puestas, la pista de voces y la mezcla con música.</p>
     </div>
   </aside>
 
@@ -198,7 +199,8 @@ function h(tag, props, ...kids){
   for (const c of kids) e.append(c);
   return e;
 }
-let toastT;
+let toastT, exportando = false;
+function aviso(msg){ const t = $('toast'); t.textContent = msg; t.className = 'on'; clearTimeout(toastT); }
 function toast(msg, err){
   const t = $('toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : '');
   clearTimeout(toastT); toastT = setTimeout(() => t.className = '', err ? 7000 : 2600);
@@ -434,6 +436,7 @@ function programar(ac, i, desde, now, o){
 }
 
 async function tocar(desde, modo, o = {}){
+  if (exportando) return;
   const my = ++tok;
   detener(true);
   if (modo === 'rec' && !o.solo && !DATA[cur].lineas.some(esMia)) { toast('Elige primero tu personaje (o no tiene líneas en esta narración)'); return; }
@@ -549,24 +552,35 @@ async function descartar(i, t){
   } catch(e){ toast('No se pudo descartar: ' + e.message, true); }
   pintarTk(i);
 }
-async function exportar(){
+async function exportar(conVideo){
   detener(true);
   const i = cur, n = DATA[i];
+  const fin = () => { exportando = false; ui(); };
   try {
-    $('expBtn').disabled = true; toast('Exportando…');
+    exportando = true; ui(); aviso('Exportando el audio…');
     await ensureCtx(); await cargar(i); await decodSel(i);
     const dir = await root.getDirectoryHandle('export', { create:true });
     const len = Math.ceil(Math.max(buf[i].v.duration, buf[i].m ? buf[i].m.duration : 0) * 48000);
+    let ultimo = null;
     for (const [mus, suf] of buf[i].m ? [[false, 'voces'], [true, 'mezcla con música']] : [[false, 'voces']]) {
       const oac = new OfflineAudioContext(2, len, 48000);
       programar(oac, i, 0, 0, { modo:'rev', musica:mus });
       const r = await oac.startRendering();
-      const w = await (await dir.getFileHandle(dirName(i) + ' (' + suf + ').wav', { create:true })).createWritable();
+      ultimo = await dir.getFileHandle(dirName(i) + ' (' + suf + ').wav', { create:true });
+      const w = await ultimo.createWritable();
       await w.write(encodeWav([r.getChannelData(0), r.getChannelData(1)], 48000, 24)); await w.close();
     }
-    toast('Exportado en la carpeta export: ' + dirName(i));
+    if (conVideo) {
+      aviso('Armando el video… puede tardar un poco');
+      const sal = await NFS.join(dir.path, dirName(i) + '.mp4');
+      const abs = async rel => (await archivo(rel)).path;
+      const cues = []; if (!n.video) for (const [img, t] of n.cues) cues.push([await abs(img), t]);
+      const r = await NFS.video({ video: n.video ? await abs(n.video) : null, cues, audio: ultimo.path, salida: sal, dur: len / 48000 });
+      if (!r.ok) throw new Error(r.error);
+      toast('Video listo en la carpeta export: ' + dirName(i) + '.mp4'); NFS.show(dir.path);
+    } else toast('Audio exportado en la carpeta export: ' + dirName(i));
   } catch(e){ toast('No se pudo exportar: ' + e.message, true); }
-  $('expBtn').disabled = false;
+  fin();
 }
 
 /* ---------- interfaz ---------- */
@@ -581,6 +595,7 @@ function abrir(i){
   $('imgA').removeAttribute('src'); $('imgB').removeAttribute('src');
   if (conV) urlDe(N().video).then(u => { if (cur === i) { vid.src = u; vid.currentTime = off; } }).catch(e => toast('No se pudo cargar el video: ' + e.message, true));
   $('musica').parentElement.hidden = !N().musica;
+  $('expVidBtn').hidden = !(NFS && (conV || N().cues.length));
   const g = $('guion'); g.textContent = ''; g.append(h('h2', null, N().titulo));
   N().lineas.forEach((l, k) => {
     const tx = h('div', { class:'tx' });
@@ -633,7 +648,8 @@ function ui(){
   $('bStop').hidden = !playing; $('bRec').hidden = $('bRev').hidden = !!playing;
   $('stopSub').textContent = playing === 'rec' ? 'guarda las tomas completas' : '';
   document.body.classList.toggle('grabando', playing === 'rec');
-  $('changeBtn').disabled = $('expBtn').disabled = !!playing;
+  $('changeBtn').disabled = $('expBtn').disabled = $('expVidBtn').disabled = !!playing || exportando;
+  $('bRec').disabled = $('bRev').disabled = exportando;
 }
 function marcar(t){
   const n = N();
@@ -697,7 +713,8 @@ $('openBtn').onclick = pickProject; $('changeBtn').onclick = pickProject;
 $('bRec').onclick = () => tocar(off >= N().dur - 0.5 ? 0 : off, 'rec');
 $('bRev').onclick = () => tocar(off >= N().dur - 0.5 ? 0 : off, 'rev');
 $('bStop').onclick = () => detener(true);
-$('expBtn').onclick = exportar;
+$('expBtn').onclick = () => exportar(false);
+$('expVidBtn').onclick = () => exportar(true);
 $('barra').oninput = e => ir(+e.target.value);
 $('barra').onchange = e => e.target.blur();
 $('musica').onchange = e => { pref.musica = e.target.checked; savePref(); if (grafo) grafo.gM.gain.value = pref.musica ? 1 : 0; };
