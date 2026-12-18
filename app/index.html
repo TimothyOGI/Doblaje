@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio de doblaje</title>
+<style>
+  :root{--bg:#14161a;--panel:#1c1f25;--panel2:#242830;--line:#30353f;--txt:#e8eaee;--dim:#8d95a3;
+        --rec:#e5383b;--acc:#4cc38a;--vela:#f2c94c;--nar:#8fb0ee;--pap:#7fcf9f;--die:#f08f86}
+  *{box-sizing:border-box;min-width:0}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+  button:hover{border-color:#667}
+  button:disabled{opacity:.4;cursor:default}
+  select,input[type=range]{font:inherit;color:inherit}
+  select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%;width:100%}
+  kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:12px ui-monospace,monospace;white-space:nowrap}
+  [hidden]{display:none!important}
+
+  #welcome{height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+  #welcome .box{max-width:560px;text-align:center}
+  #welcome h1{font-size:30px;margin:0 0 8px}
+  #welcome p{color:var(--dim);margin:0 0 22px}
+  #welcome .big{font-size:17px;padding:14px 26px;background:var(--acc);color:#07140d;border:0;font-weight:600}
+  #welcome .alt{display:block;margin:12px auto 0}
+  #welcome .warn{color:var(--vela);margin-top:18px}
+
+  #app{height:100%;display:grid;grid-template-columns:370px 1fr;grid-template-rows:auto 1fr auto}
+  header{grid-column:1/3;display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  header .proj{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+  header .proj small{color:var(--dim);font-weight:400;margin-right:6px}
+  #tabs{display:flex;gap:6px;flex:1;overflow-x:auto}
+  #tabs button{border-radius:999px;white-space:nowrap;padding:6px 12px}
+  #tabs button[aria-selected=true]{background:var(--txt);color:var(--bg);font-weight:700;border-color:var(--txt)}
+
+  aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+  .escena{position:sticky;top:0;z-index:3;margin:0;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--panel2);flex:none;box-shadow:0 -14px 0 14px var(--panel)}
+  .escena img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .9s}
+  .escena video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+  body.convideo #app{grid-template-columns:minmax(420px,40vw) 1fr}
+  .grp{display:grid;gap:8px}
+  .grp h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0}
+  .big2{display:grid;gap:8px}
+  .big2 button{padding:13px 12px;font-size:16px;font-weight:700;border:0;border-radius:12px;display:flex;align-items:center;gap:10px;text-align:left;line-height:1.2}
+  .big2 button small{display:block;font-weight:400;font-size:12px;opacity:.85}
+  .big2 button kbd{margin-left:auto;background:#0003;border-color:#0004;color:inherit}
+  #bRec{background:var(--rec);color:#fff}
+  #bRev{background:var(--acc);color:#07140d}
+  #bStop{background:var(--panel2);border:1px solid var(--line)}
+  .ico{font-size:22px;width:26px;text-align:center;flex:none}
+  #estado{border-radius:10px;padding:10px;text-align:center;font-weight:700;background:var(--panel2);border:2px solid var(--line);color:var(--dim);font-size:16px}
+  body.grabando #estado{color:var(--vela);border-color:var(--vela)}
+  body.abierto #estado{color:#fff;background:var(--rec);border-color:var(--rec)}
+  .fila{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #barra{flex:1;accent-color:var(--txt)}
+  #tiempo{font:13px ui-monospace,monospace;color:var(--dim);white-space:nowrap}
+  #meter{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}
+  #meter div{height:100%;width:0;background:linear-gradient(90deg,#4cc38a 0 70%,#f2c14e 88%,#e5383b 100%);background-size:340px 100%}
+  .chip{border:2px solid currentColor;border-radius:999px;background:transparent;padding:4px 12px;font-weight:700}
+  .chip[aria-pressed=true]{background:currentColor}
+  .chip[aria-pressed=true] span{color:var(--bg)}
+  
+  label.l{display:grid;gap:3px;font-size:13px;color:var(--dim)}
+  label.l b{color:var(--txt);font-weight:600}
+  label.sw{display:flex;gap:8px;align-items:center;cursor:pointer}
+  .hint{font-size:12px;color:var(--dim);margin:0}
+
+  main{overflow:auto;padding:18px 26px 50vh}
+  main h2{font-size:26px;margin:0 0 10px}
+  .ln{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:0 12px;padding:9px 12px;border-radius:12px;border-left:4px solid transparent}
+  .ln.on{background:var(--panel)}
+  .ln.foco{border-left-color:currentColor}
+  .ln.rec{background:#e5383b33;outline:2px solid var(--rec)}
+  .quien{font-weight:700;font-size:14px;padding-top:4px;line-height:1.2;cursor:pointer}
+  .quien small{display:block;font-weight:400;color:var(--dim);font-size:12px}
+  .mio .quien small::after{content:"Tú";margin-left:6px;font-size:11px;font-weight:700;background:var(--vc);color:var(--bg);border-radius:6px;padding:1px 6px}
+  .tx{color:var(--txt);font-size:19px;line-height:1.5}
+  .mio .tx{font-weight:700}
+  .w{cursor:pointer;border-radius:5px;padding:0 1px}
+  .w:hover{background:#f2c94c55}
+  .w.on{background:var(--vela);color:#1b1a1f}
+  .nota{grid-column:2;font-style:italic;font-size:13px}
+  .tk{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--txt)}
+  .tk button{padding:3px 10px;font-size:13px;border-radius:999px}
+  .tk .g{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:600}
+  .tk .t[aria-pressed=true]{background:var(--vela);border-color:var(--vela);color:#1b1a1f;font-weight:700}
+  .tk .x{padding:3px 7px;color:var(--dim);border-color:transparent;background:none}
+  .tk .sep{width:1px;height:18px;background:var(--line)}
+  .tk .cd{color:var(--vela);font-weight:700;font-size:13px}
+
+  footer{grid-column:1/3;display:flex;gap:16px;flex-wrap:wrap;padding:7px 14px;background:var(--panel);border-top:1px solid var(--line);font-size:12.5px;color:var(--dim)}
+  #toast{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);background:#000e;border:1px solid var(--line);padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:80%;z-index:9}
+  #toast.on{opacity:1}
+  #toast.err{border-color:var(--rec);color:#ffb3b3}
+</style>
+</head>
+<body>
+
+<div id="welcome">
+  <div class="box">
+    <h1>🎙️ Estudio de doblaje</h1>
+    <p>Escucha la pista, apaga tu personaje y graba tu voz encima, línea por línea. Abre la carpeta de un proyecto (la que tiene <code>proyecto.json</code>); las tomas se guardan ahí mismo, organizadas solas.</p>
+    <button class="big" id="openBtn">Abrir proyecto</button>
+    <button class="alt" id="reopenBtn" hidden></button>
+    <div class="warn" id="unsupported" hidden>Este navegador no puede escribir en carpetas. Abre este archivo con <b>Google Chrome</b> o <b>Microsoft Edge</b> en tu computadora.</div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="proj"><small>Proyecto</small><span id="projName"></span></div>
+    <nav id="tabs"></nav>
+    <button id="showBtn" hidden title="Abrir la carpeta del proyecto en el Explorador">📂 Ver archivos</button>
+    <button id="changeBtn">Abrir otro proyecto</button>
+  </header>
+
+  <aside>
+    <figure class="escena" id="escena"><img id="imgA" alt=""><img id="imgB" alt="" style="opacity:0"><video id="vid" muted playsinline preload="auto" hidden></video></figure>
+    <div class="grp big2">
+      <button id="bRec"><span class="ico">●</span><span>Reproducir y grabar<small>suena en audífonos · abre tu micrófono</small></span><kbd>R</kbd></button>
+      <button id="bRev"><span class="ico">▶</span><span>Reproducir para revisar<small>suena en altavoces · con las tomas elegidas</small></span><kbd>Espacio</kbd></button>
+      <button id="bStop" hidden><span class="ico">■</span><span>Detener<small id="stopSub"></small></span><kbd>Espacio</kbd></button>
+    </div>
+    <div id="estado">Listo</div>
+    <div class="grp">
+      <div class="fila"><input type="range" id="barra" min="0" max="100" step="0.05" value="0"><span id="tiempo">0:00 / 0:00</span></div>
+      <div id="meter" title="Nivel del micrófono"><div></div></div>
+    </div>
+    <div class="grp">
+      <h3>Mi personaje (se apaga y se graba)</h3>
+      <div class="fila" id="chips"></div>
+      <label class="sw"><input type="checkbox" id="musica"> Música y ambiente</label>
+    </div>
+    <div class="grp">
+      <h3>Dispositivos</h3>
+      <label class="l"><b>Micrófono</b><select id="micSel"></select></label>
+      <label class="l"><b>🎧 Audífonos</b> (reproducir y grabar)<select id="sinkRec"></select></label>
+      <label class="l"><b>🔊 Altavoces</b> (revisar)<select id="sinkRev"></select></label>
+      <p class="hint" id="sinkNote" hidden>Este navegador no deja elegir la salida: sonará por la salida predeterminada del sistema.</p>
+    </div>
+    <div class="grp">
+      <h3>Ajustes de las tomas</h3>
+      <label class="l"><span><b>Sincronía:</b> <span id="adjV"></span></span><input type="range" id="adj" min="-150" max="400" step="5"></label>
+      <p class="hint">Si al revisar tus tomas suenan tarde, súbelo; si entran antes de tiempo, bájalo. Se aplica a todas.</p>
+      <label class="l"><span><b>Volumen de tomas:</b> <span id="ganV"></span></span><input type="range" id="gan" min="-12" max="24" step="1"></label>
+    </div>
+    <div class="grp">
+      <button id="expBtn">Exportar esta parte (WAV)</button>
+      <p class="hint">Crea en la carpeta <code>export</code> la pista de voces con tus tomas ya puestas, y otra con música.</p>
+    </div>
+  </aside>
+
+  <main id="guion"></main>
+
+  <footer>
+    <span><kbd>R</kbd> reproducir y grabar</span>
+    <span><kbd>Espacio</kbd> revisar / detener</span>
+    <span><kbd>Enter</kbd> grabar (otra toma de) la línea marcada</span>
+    <span><kbd>↑</kbd> <kbd>↓</kbd> cambiar de línea</span>
+    <span><kbd>1</kbd>…<kbd>9</kbd> oír esa toma en contexto · <kbd>0</kbd> pista original</span>
+    <span><kbd>Esc</kbd> detener sin guardar</span>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+let DATA = [], P = null, QUIEN = {}, COLOR = {};      // partes del proyecto abierto, sus personajes y colores
+const PALETA = ['#8fb0ee','#7fcf9f','#f08f86','#f2c94c','#c79bf2','#6fd3d8','#f2a65a','#b8c0cc'];
+const META_FILE = 'proyecto.json';
+const PRE = 0.5, POST = 1.0, ROLL = 4;      // márgenes de cada toma y segundos de entrada antes de tu línea
+const PROJ_FILE = 'seleccion.json', TRASH = '_descartadas';
+const TAKE_RE = /^(.+)_[A-Za-z0-9-]+_T(\d+)\.wav$/i;
+const $ = id => document.getElementById(id);
+
+let pref = { musica:true, mic:'', sinkRec:'', sinkRev:'' };
+try { Object.assign(pref, JSON.parse(localStorage.getItem('estudio-pref') || '{}')); } catch {}
+const savePref = () => { try { localStorage.setItem('estudio-pref', JSON.stringify(pref)); } catch {} };
+
+let root = null, proj = { sel:{}, adj:0, gan:0, mio:[] };
+const urls = {};
+const T = {};                 // id de línea -> [{num, name, handle, buf}]
+let ctx = null, mic = null, sinkNow = null;
+const buf = {};               // narración -> {v, m}
+let cur = 0, foco = -1, off = 0, t0ctx = 0, playing = null, hasta = null, grafo = null, tok = 0;
+let recS = null; const cols = [];
+let peak = 0, shown = 0, lineaOn = -1, palOn = null, recOn = -1, imgOn = '';
+
+/* ---------- utilidades ---------- */
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const k in (props||{})) {
+    if (k === 'class') e.className = props[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+    else e.setAttribute(k, props[k]);
+  }
+  for (const c of kids) e.append(c);
+  return e;
+}
+let toastT;
+function toast(msg, err){
+  const t = $('toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : '');
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = '', err ? 7000 : 2600);
+}
+const pad2 = n => String(n).padStart(2,'0');
+const fmt = t => Math.floor(t/60) + ':' + pad2(Math.floor(t%60));
+const N = () => DATA[cur];
+const cleanName = s => String(s).replace(/[\\\/:*?"<>|\u0000-\u001f]/g,'-').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').slice(0,80);
+const dirName = i => cleanName('N' + (i+1) + ' - ' + DATA[i].titulo);
+const pos = () => playing ? off + (ctx.currentTime - t0ctx) : off;
+const esMia = l => proj.mio.includes(l.voz);
+const selTake = l => { const n = proj.sel[l.id]; return n ? (T[l.id] || []).find(t => t.num === n) || null : null; };
+
+function idb(mode, fn){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('estudio-doblaje', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q.result); tx.onerror = () => rej(tx.error); };
+  });
+}
+
+/* ---------- app de escritorio: mismas operaciones de carpeta, pero sobre el disco directamente ---------- */
+const NFS = window.nativeFS || null;
+const nfErr = name => { const e = new Error('No existe: ' + name); e.name = 'NotFoundError'; return e; };
+class NFile {
+  constructor(path, name){ this.kind = 'file'; this.path = path; this.name = name; }
+  async getFile(){ return new File([await NFS.read(this.path)], this.name); }
+  async createWritable(){
+    const parts = [];
+    return { write: async d => { parts.push(d); }, close: async () => NFS.write(this.path, new Uint8Array(await new Blob(parts).arrayBuffer())) };
+  }
+}
+class NDir {
+  constructor(path, name){ this.kind = 'directory'; this.path = path; this.name = name || path.split(/[\\/]/).filter(Boolean).pop(); }
+  async getDirectoryHandle(n, o = {}){
+    const p = await NFS.join(this.path, n), k = await NFS.kind(p);
+    if (k !== 'dir') { if (!o.create) throw nfErr(n); await NFS.mkdir(p); }
+    return new NDir(p, n);
+  }
+  async getFileHandle(n, o = {}){
+    const p = await NFS.join(this.path, n), k = await NFS.kind(p);
+    if (k !== 'file') { if (!o.create) throw nfErr(n); await NFS.write(p, new Uint8Array(0)); }
+    return new NFile(p, n);
+  }
+  async *entries(){ for (const e of await NFS.list(this.path)) yield [e.name, e.dir ? new NDir(e.path, e.name) : new NFile(e.path, e.name)]; }
+  async removeEntry(n){ await NFS.remove(await NFS.join(this.path, n)); }
+}
+
+/* ---------- carpeta ---------- */
+async function saveProj(){
+  try { const w = await (await root.getFileHandle(PROJ_FILE, { create:true })).createWritable(); await w.write(JSON.stringify(proj, null, 2)); await w.close(); }
+  catch(e){ toast('No se pudo guardar ' + PROJ_FILE + ': ' + e.message, true); }
+}
+async function archivo(path){
+  const parts = String(path).split('/').filter(Boolean); let d = root;
+  for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p);
+  return d.getFileHandle(parts[parts.length - 1]);
+}
+async function urlDe(path){
+  if (urls[path]) return urls[path];
+  const hd = await archivo(path);
+  return urls[path] = NFS ? await NFS.url(hd.path) : URL.createObjectURL(await hd.getFile());
+}
+/* Completa lo que el paquete no trae: personajes, ids, palabras repartidas en el tiempo, duración. */
+function normalizar(meta){
+  const pers = (meta.personajes || []).map(p => ({ ...p }));
+  const partes = meta.partes.map((n, pi) => {
+    const lineas = (n.lineas || []).map((l, li) => {
+      const o = { id: String(l.id || (pi+1) + '.' + pad2(li+1)), voz: String(l.voz || 'VOZ').replace(/[^A-Za-z0-9-]/g, ''), t0:+l.t0, t1:+l.t1, nota: l.nota || '' };
+      if (Array.isArray(l.ws) && l.ws.length) o.ws = l.ws;
+      else { const w = String(l.texto || '').split(/\s+/).filter(Boolean); o.ws = w.map((x, k) => [x, o.t0 + (o.t1 - o.t0) * k / w.length]); }
+      if (!pers.some(p => p.id === o.voz)) pers.push({ id:o.voz, nombre:o.voz.charAt(0) + o.voz.slice(1).toLowerCase() });
+      return o;
+    }).filter(l => l.t1 > l.t0).sort((a, b) => a.t0 - b.t0);
+    return { titulo: n.titulo || 'Parte ' + (pi+1), voz:n.voz, musica:n.musica || null, video:n.video || null,
+             dur: +n.dur || (lineas.length ? lineas[lineas.length-1].t1 + 1 : 0), lineas, cues: (n.cues || []).slice().sort((a, b) => a[1] - b[1]) };
+  });
+  QUIEN = {}; COLOR = {};
+  pers.forEach((p, k) => { QUIEN[p.id] = p.nombre || p.id; COLOR[p.id] = p.color || PALETA[k % PALETA.length]; });
+  return partes;
+}
+async function openProject(r){
+  let meta;
+  try { meta = JSON.parse(await (await (await r.getFileHandle(META_FILE)).getFile()).text()); }
+  catch { throw new Error('esa carpeta no es un proyecto de doblaje (le falta ' + META_FILE + ')'); }
+  if (!meta || !Array.isArray(meta.partes) || !meta.partes.length) throw new Error(META_FILE + ' no tiene partes');
+  detener(false);
+  root = r; P = meta; DATA = normalizar(meta); cur = 0;
+  proj = { sel:{}, adj:0, gan:0, mio:[] };
+  for (const k in T) delete T[k];
+  for (const k in buf) delete buf[k];
+  for (const k in urls) { if (!NFS) URL.revokeObjectURL(urls[k]); delete urls[k]; }
+  try { Object.assign(proj, JSON.parse(await (await (await root.getFileHandle(PROJ_FILE)).getFile()).text())); } catch {}
+  if (!Array.isArray(proj.mio)) proj.mio = [];
+  proj.mio = proj.mio.filter(v => v in QUIEN);
+  for (let i = 0; i < DATA.length; i++) {
+    let d; try { d = await root.getDirectoryHandle(dirName(i)); } catch { continue; }
+    for await (const [name, hd] of d.entries()) {
+      const m = hd.kind === 'file' && name.match(TAKE_RE); if (!m) continue;
+      (T[m[1]] = T[m[1]] || []).push({ num:+m[2], name, handle:hd, buf:null });
+    }
+  }
+  for (const k in T) T[k].sort((a,b) => a.num - b.num);
+  $('projName').textContent = P.titulo || root.name;
+  document.title = (P.titulo || root.name) + ' — Estudio de doblaje';
+  $('welcome').hidden = true; $('app').hidden = false;
+  if (NFS) { try { localStorage.setItem('estudio-dir', root.path); } catch {} } else idb('readwrite', s => s.put(root, 'last')).catch(() => {});
+  controles(); abrir(cur);
+  await ensureCtx(); await ensureMic();
+}
+async function pickProject(){
+  try {
+    if (NFS) { const p = await NFS.pick(root ? root.path : null); if (p) await openProject(new NDir(p)); return; }
+    await openProject(await window.showDirectoryPicker({ mode:'readwrite', id:'estudio' }));
+  }
+  catch(e){ if (e.name !== 'AbortError') toast('No se pudo abrir: ' + e.message, true); }
+}
+
+/* ---------- audio ---------- */
+const WORKLET = `
+class Cap extends AudioWorkletProcessor{
+  constructor(){ super(); this.b = new Float32Array(1024); this.n = 0; this.f = 0; }
+  process(inputs){
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) for (let i = 0; i < ch.length; i++) {
+      if (this.n === 0) this.f = currentFrame + i;
+      this.b[this.n++] = ch[i];
+      if (this.n === 1024) { this.port.postMessage({ b:this.b, f:this.f }, [this.b.buffer]); this.b = new Float32Array(1024); this.n = 0; }
+    }
+    return true;
+  }
+}
+registerProcessor('cap', Cap);`;
+
+async function ensureCtx(){
+  if (!ctx) {
+    try { ctx = new AudioContext({ sampleRate:48000, latencyHint:'interactive' }); } catch { ctx = new AudioContext(); }
+    await ctx.audioWorklet.addModule('data:application/javascript;charset=utf-8,' + encodeURIComponent(WORKLET));
+  }
+  if (ctx.state !== 'running') await ctx.resume();
+}
+async function ensureMic(){
+  try {
+    await ensureCtx();
+    if (mic) { mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic.node.disconnect(); mic = null; }
+    const base = { echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1 };
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: pref.mic ? { ...base, deviceId:{ exact:pref.mic } } : base }); }
+    catch(e){ if (!pref.mic) throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: base }); }
+    const src = ctx.createMediaStreamSource(stream);
+    const node = new AudioWorkletNode(ctx, 'cap', { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit' });
+    node.port.onmessage = e => {
+      const b = e.data.b; let p = 0;
+      for (let i = 0; i < b.length; i++) { const a = b[i] < 0 ? -b[i] : b[i]; if (a > p) p = a; }
+      if (p > peak) peak = p;
+      for (const r of cols) r.chunks.push(e.data);
+    };
+    src.connect(node); node.connect(ctx.destination);       // el nodo no emite sonido: tu voz no regresa a los audífonos
+    mic = { stream, src, node, track: stream.getAudioTracks()[0] };
+    await dispositivos();
+    return true;
+  } catch(e){ toast('No hay acceso al micrófono: ' + e.message, true); return false; }
+}
+async function dispositivos(){
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  const fill = (sel, kind, val, def) => {
+    sel.textContent = '';
+    if (def) sel.append(h('option', { value:'' }, def));
+    devs.filter(d => d.kind === kind && (kind === 'audioinput' || d.deviceId !== 'default'))
+        .forEach((d, i) => sel.append(h('option', { value:d.deviceId }, d.label || (kind === 'audioinput' ? 'Micrófono ' : 'Salida ') + (i+1))));
+    sel.value = val; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+  };
+  fill($('micSel'), 'audioinput', mic ? mic.track.getSettings().deviceId : pref.mic);
+  fill($('sinkRec'), 'audiooutput', pref.sinkRec, 'Salida predeterminada del sistema');
+  fill($('sinkRev'), 'audiooutput', pref.sinkRev, 'Salida predeterminada del sistema');
+  const ok = !!(ctx && ctx.setSinkId);
+  $('sinkRec').disabled = $('sinkRev').disabled = !ok; $('sinkNote').hidden = ok;
+}
+async function setSink(id){
+  if (!ctx.setSinkId || sinkNow === id) return;
+  try { await ctx.setSinkId(id || ''); sinkNow = id; }
+  catch(e){ toast('No se pudo cambiar la salida de audio: ' + e.message, true); }
+}
+async function cargar(i){
+  if (buf[i]) return buf[i];
+  $('estado').textContent = 'Cargando audio…';
+  const dec = async path => ctx.decodeAudioData(await (await (await archivo(path)).getFile()).arrayBuffer());
+  const v = await dec(DATA[i].voz), m = DATA[i].musica ? await dec(DATA[i].musica) : null;
+  DATA[i].dur = Math.max(DATA[i].dur || 0, v.duration, m ? m.duration : 0);
+  return buf[i] = { v, m };
+}
+async function decodSel(i){
+  for (const l of DATA[i].lineas) {
+    const t = selTake(l);
+    if (t && !t.buf) try { t.buf = await ctx.decodeAudioData(await (await t.handle.getFile()).arrayBuffer()); } catch(e){ toast('No se pudo leer ' + t.name, true); }
+  }
+}
+
+/* Arma la mezcla en cualquier contexto (en vivo o para exportar).
+   modo 'rec': mis líneas en silencio (o solo la línea `solo`); el resto con su toma elegida o la pista.
+   modo 'rev': cada línea con su toma elegida; si no tiene, la pista. */
+function programar(ac, i, desde, now, o){
+  const n = DATA[i], b = buf[i], srcs = [];
+  const gV = ac.createGain(), gM = ac.createGain(), gT = ac.createGain();
+  gV.connect(ac.destination); gM.connect(ac.destination); gT.connect(ac.destination);
+  gM.gain.value = o.musica ? 1 : 0; gT.gain.value = Math.pow(10, (proj.gan || 0) / 20);
+  const sv = ac.createBufferSource(); sv.buffer = b.v; sv.connect(gV);
+  if (desde < b.v.duration) sv.start(now, desde);
+  srcs.push(sv);
+  if (b.m) { const sm = ac.createBufferSource(); sm.buffer = b.m; sm.connect(gM); if (desde < b.m.duration) sm.start(now, desde); srcs.push(sm); }
+  gV.gain.setValueAtTime(1, now);
+  const adj = (proj.adj || 0) / 1000;
+  for (const l of n.lineas) {
+    const mia = o.modo === 'rec' && (o.solo ? l === o.solo : esMia(l));
+    const tk = mia ? null : selTake(l);
+    if (!mia && !(tk && tk.buf)) continue;
+    if (l.t1 > desde) {
+      gV.gain.setValueAtTime(0, Math.max(now, now + l.t0 - desde - 0.05));
+      gV.gain.setValueAtTime(1, Math.max(now, now + l.t1 - desde + 0.05));
+    }
+    if (tk) {
+      const ini = l.t0 - PRE - adj, d = tk.buf.duration;
+      if (ini + d > desde + 0.02) {
+        const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = tk.buf; s.connect(g); g.connect(gT);
+        const when = Math.max(now, now + ini - desde), o2 = Math.max(0, desde - ini);
+        g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + 0.02);
+        s.start(when, o2); srcs.push(s);
+      }
+    }
+  }
+  return { srcs, gM };
+}
+
+async function tocar(desde, modo, o = {}){
+  const my = ++tok;
+  detener(true);
+  if (modo === 'rec' && !o.solo && !DATA[cur].lineas.some(esMia)) { toast('Elige primero tu personaje (o no tiene líneas en esta narración)'); return; }
+  try {
+    await ensureCtx();
+    if (modo === 'rec' && !mic && !(await ensureMic())) return;
+    await setSink(modo === 'rec' ? pref.sinkRec : pref.sinkRev);
+    const i = cur; await cargar(i); await decodSel(i);
+    if (tok !== my || i !== cur) return;
+    desde = Math.max(0, Math.min(desde, DATA[i].dur));
+    const now = ctx.currentTime + 0.1;
+    grafo = programar(ctx, i, desde, now, { modo, solo:o.solo, musica:pref.musica });
+    t0ctx = now; off = desde; playing = modo; hasta = o.hasta == null ? null : o.hasta;
+    if (DATA[i].video) { const v = $('vid'); v.currentTime = desde; v.play().catch(() => {}); }
+    if (modo === 'rec') {
+      recS = { i, desde, t0ctx:now, chunks:[], lines: o.solo ? [o.solo] : DATA[i].lineas.filter(esMia) };
+      cols.push(recS);
+    }
+    ui();
+  } catch(e){ toast('No se pudo reproducir: ' + e.message, true); }
+}
+function detener(guardar){
+  if (!playing) return;
+  off = Math.min(pos(), N().dur);
+  grafo.srcs.forEach(s => { try { s.stop(); } catch {} }); grafo = null;
+  playing = null; hasta = null; $('vid').pause();
+  if (recS) {
+    const r = recS; recS = null; r.stopPos = off;
+    // el audio del micrófono llega con unos milisegundos de retraso: se espera antes de cortar
+    setTimeout(() => { cols.splice(cols.indexOf(r), 1); if (guardar) procesar(r); }, 350);
+  }
+  ui();
+}
+
+/* ---------- grabación: de una pasada continua se recorta una toma por línea ---------- */
+function encodeWav(chs, sr, bits){
+  const nc = chs.length, frames = chs[0].length, bps = bits / 8, ba = nc * bps;
+  const b = new ArrayBuffer(44 + frames * ba), v = new DataView(b);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0,'RIFF'); v.setUint32(4, 36 + frames*ba, true); str(8,'WAVE'); str(12,'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr*ba, true); v.setUint16(32, ba, true); v.setUint16(34, bits, true);
+  str(36,'data'); v.setUint32(40, frames*ba, true);
+  let o = 44;
+  for (let i = 0; i < frames; i++) for (let c = 0; c < nc; c++) {
+    const s = chs[c][i] > 1 ? 1 : chs[c][i] < -1 ? -1 : chs[c][i], x = Math.round(s * 8388607);
+    v.setUint8(o, x & 255); v.setUint8(o+1, (x >> 8) & 255); v.setUint8(o+2, (x >> 16) & 255); o += 3;
+  }
+  return b;
+}
+async function procesar(r){
+  if (!r.chunks.length) return;
+  const sr = ctx.sampleRate, ch = r.chunks.sort((a,b) => a.f - b.f);
+  const first = ch[0].f, total = ch[ch.length-1].f + ch[ch.length-1].b.length - first;
+  const big = new Float32Array(total);
+  for (const c of ch) big.set(c.b, c.f - first);
+  // lo que oyes sale tarde (salida) y tu voz llega tarde (entrada): se compensa para que la toma quede en su sitio
+  const lat = (ctx.baseLatency || 0) + (ctx.outputLatency || 0) + ((mic && mic.track.getSettings().latency) || 0);
+  const idx = t => Math.round((r.t0ctx + (t - r.desde) + lat) * sr) - first;
+  const hechas = [];
+  let dir = null;
+  for (const l of r.lines) {
+    if (l.t0 < r.desde - 0.02) continue;                                   // la pasada empezó a media línea
+    if (r.stopPos < l.t0 + 0.6 * (l.t1 - l.t0)) continue;                   // se detuvo antes de terminarla
+    const a = idx(l.t0 - PRE), n = Math.round((l.t1 - l.t0 + PRE + POST) * sr), out = new Float32Array(n);
+    const s0 = Math.max(0, a), s1 = Math.min(total, a + n);
+    if (s1 <= s0) continue;
+    out.set(big.subarray(s0, s1), s0 - a);
+    const list = T[l.id] = T[l.id] || [], num = (list.length ? list[list.length-1].num : 0) + 1;
+    const name = l.id + '_' + l.voz + '_T' + pad2(num) + '.wav';
+    try {
+      dir = dir || await root.getDirectoryHandle(dirName(r.i), { create:true });
+      const fh = await dir.getFileHandle(name, { create:true });
+      const w = await fh.createWritable(); await w.write(encodeWav([out], sr, 24)); await w.close();
+      const ab = ctx.createBuffer(1, n, sr); ab.copyToChannel(out, 0);
+      list.push({ num, name, handle:fh, buf:ab }); proj.sel[l.id] = num;
+      hechas.push(l.id + ' T' + num);
+      if (r.i === cur) pintarTk(DATA[r.i].lineas.indexOf(l));
+    } catch(e){ toast('ERROR al guardar ' + name + ': ' + e.message, true); }
+  }
+  if (hechas.length) { await saveProj(); toast('Guardada' + (hechas.length > 1 ? 's' : '') + ': ' + hechas.join(', ')); }
+  else toast('No se guardó ninguna toma (la línea no llegó a completarse)');
+}
+function grabarLinea(i){
+  const l = N().lineas[i]; if (!l) return;
+  ponerFoco(i, false);
+  tocar(Math.max(0, l.t0 - ROLL), 'rec', { solo:l, hasta: Math.min(N().dur, l.t1 + POST + 0.1) });
+}
+function contexto(i){
+  const l = N().lineas[i]; if (!l) return;
+  ponerFoco(i, false);
+  tocar(Math.max(0, l.t0 - 3), 'rev', { hasta: Math.min(N().dur, l.t1 + 2.5) });
+}
+async function elegir(i, num){
+  const l = N().lineas[i];
+  if (num && !(T[l.id] || []).some(t => t.num === num)) return false;
+  proj.sel[l.id] = num; pintarTk(i); saveProj();
+  if (playing === 'rev') await tocar(pos(), 'rev', { hasta });
+  return true;
+}
+async function descartar(i, t){
+  const l = N().lineas[i], list = T[l.id];
+  try {
+    const dir = await root.getDirectoryHandle(dirName(cur)), tr = await dir.getDirectoryHandle(TRASH, { create:true });
+    let dest = t.name;
+    try { await tr.getFileHandle(dest); dest = t.name.replace(/\.wav$/i, '_' + Date.now() + '.wav'); } catch {}
+    const w = await (await tr.getFileHandle(dest, { create:true })).createWritable();
+    await w.write(await t.handle.getFile()); await w.close();
+    await dir.removeEntry(t.name);
+    list.splice(list.indexOf(t), 1);
+    if (proj.sel[l.id] === t.num) proj.sel[l.id] = list.length ? list[list.length-1].num : 0;
+    await saveProj(); toast('Toma ' + t.num + ' movida a ' + TRASH);
+  } catch(e){ toast('No se pudo descartar: ' + e.message, true); }
+  pintarTk(i);
+}
+async function exportar(){
+  detener(true);
+  const i = cur, n = DATA[i];
+  try {
+    $('expBtn').disabled = true; toast('Exportando…');
+    await ensureCtx(); await cargar(i); await decodSel(i);
+    const dir = await root.getDirectoryHandle('export', { create:true });
+    const len = Math.ceil(Math.max(buf[i].v.duration, buf[i].m ? buf[i].m.duration : 0) * 48000);
+    for (const [mus, suf] of buf[i].m ? [[false, 'voces'], [true, 'mezcla con música']] : [[false, 'voces']]) {
+      const oac = new OfflineAudioContext(2, len, 48000);
+      programar(oac, i, 0, 0, { modo:'rev', musica:mus });
+      const r = await oac.startRendering();
+      const w = await (await dir.getFileHandle(dirName(i) + ' (' + suf + ').wav', { create:true })).createWritable();
+      await w.write(encodeWav([r.getChannelData(0), r.getChannelData(1)], 48000, 24)); await w.close();
+    }
+    toast('Exportado en la carpeta export: ' + dirName(i));
+  } catch(e){ toast('No se pudo exportar: ' + e.message, true); }
+  $('expBtn').disabled = false;
+}
+
+/* ---------- interfaz ---------- */
+function abrir(i){
+  detener(true);
+  cur = i; off = 0; foco = -1; lineaOn = -1; palOn = null; recOn = -1; imgOn = '';
+  $('tabs').textContent = '';
+  DATA.forEach((n, k) => $('tabs').append(h('button', { 'aria-selected': k === i, onclick:() => abrir(k) }, (k+1) + '. ' + n.titulo)));
+  const vid = $('vid'), conV = !!N().video;
+  vid.hidden = !conV; vid.removeAttribute('src'); document.body.classList.toggle('convideo', conV);
+  $('escena').hidden = !conV && !N().cues.length;
+  $('imgA').removeAttribute('src'); $('imgB').removeAttribute('src');
+  if (conV) urlDe(N().video).then(u => { if (cur === i) { vid.src = u; vid.currentTime = off; } }).catch(e => toast('No se pudo cargar el video: ' + e.message, true));
+  $('musica').parentElement.hidden = !N().musica;
+  const g = $('guion'); g.textContent = ''; g.append(h('h2', null, N().titulo));
+  N().lineas.forEach((l, k) => {
+    const tx = h('div', { class:'tx' });
+    l.ws.forEach((w, j) => { tx.append(h('span', { class:'w', 'data-l':k, 'data-k':j }, w[0]), ' '); });
+    const el = h('div', { class:'ln' + (esMia(l) ? ' mio' : ''), style:'color:' + COLOR[l.voz] + ';--vc:' + COLOR[l.voz], 'data-i':k },
+      h('div', { class:'quien', title:'Marcar esta línea', onclick:() => ponerFoco(k, true) }, QUIEN[l.voz] || l.voz, h('small', null, l.id)), tx);
+    if (l.nota) el.append(h('div', { class:'nota' }, '(' + l.nota + ')'));
+    el.append(h('div', { class:'tk' }));
+    g.append(el);
+  });
+  N().lineas.forEach((l, k) => pintarTk(k));
+  const pm = N().lineas.findIndex(esMia); if (pm >= 0) ponerFoco(pm, false);
+  g.scrollTop = 0; ui();
+}
+function pintarTk(i){
+  const l = N().lineas[i], el = document.querySelector('.ln[data-i="' + i + '"] .tk'); if (!el) return;
+  el.textContent = '';
+  const list = T[l.id] || [], s = proj.sel[l.id] || 0;
+  if (esMia(l) || list.length) el.append(h('button', { class:'g', title:'Graba una toma de esta línea (Enter)', onclick:() => grabarLinea(i) }, '● Grabar' + (list.length ? ' otra' : '')));
+  if (!list.length) return;
+  el.append(h('button', { title:'Oír esta línea con lo de antes y después', onclick:() => contexto(i) }, '▶ Oír en contexto'), h('span', { class:'sep' }),
+    h('button', { class:'t', 'aria-pressed': s === 0, onclick:() => elegir(i, 0) }, 'Pista'));
+  for (const t of list)
+    el.append(h('button', { class:'t', 'aria-pressed': s === t.num, title:t.name, onclick:() => elegir(i, t.num) }, 'Toma ' + t.num));
+  const st = list.find(t => t.num === s);
+  if (st) el.append(h('button', { class:'x', title:'Descartar la toma elegida (se mueve a ' + TRASH + ')', onclick:() => descartar(i, st) }, '🗑'));
+}
+function ponerFoco(i, mover){
+  document.querySelector('.ln.foco')?.classList.remove('foco');
+  foco = i;
+  const el = document.querySelector('.ln[data-i="' + i + '"]');
+  if (el) { el.classList.add('foco'); el.scrollIntoView({ block:'nearest' }); }
+  if (mover) ir(N().lineas[i].t0 - 0.15);
+}
+function ir(t){
+  t = Math.max(0, Math.min(t, N().dur));
+  if (playing === 'rev') tocar(t, 'rev'); else { detener(true); off = t; }
+}
+function controles(){
+  const c = $('chips'); c.textContent = '';
+  for (const id in QUIEN) c.append(h('button', { class:'chip', style:'color:' + COLOR[id], 'aria-pressed': proj.mio.includes(id), onclick:() => {
+    proj.mio = proj.mio.includes(id) ? proj.mio.filter(x => x !== id) : [...proj.mio, id];
+    saveProj(); controles(); const t = off; abrir(cur); off = t;
+  } }, h('span', null, QUIEN[id])));
+  $('musica').checked = pref.musica;
+  $('adj').value = proj.adj || 0; $('adjV').textContent = (proj.adj > 0 ? '+' : '') + (proj.adj || 0) + ' ms';
+  $('gan').value = proj.gan || 0; $('ganV').textContent = (proj.gan > 0 ? '+' : '') + (proj.gan || 0) + ' dB';
+}
+function ui(){
+  $('bStop').hidden = !playing; $('bRec').hidden = $('bRev').hidden = !!playing;
+  $('stopSub').textContent = playing === 'rec' ? 'guarda las tomas completas' : '';
+  document.body.classList.toggle('grabando', playing === 'rec');
+  $('changeBtn').disabled = $('expBtn').disabled = !!playing;
+}
+function marcar(t){
+  const n = N();
+  $('tiempo').textContent = fmt(t) + ' / ' + fmt(n.dur);
+  if (document.activeElement !== $('barra')) { $('barra').max = n.dur; $('barra').value = t; }
+  let li = -1; for (let i = 0; i < n.lineas.length; i++) if (n.lineas[i].t0 - 0.05 <= t) li = i;
+  if (li !== lineaOn) {
+    document.querySelector('.ln.on')?.classList.remove('on');
+    const el = document.querySelector('.ln[data-i="' + li + '"]');
+    if (el) { el.classList.add('on'); if (playing) el.scrollIntoView({ block:'center', behavior:'smooth' }); }
+    lineaOn = li;
+  }
+  let pk = null;
+  if (li >= 0) { const l = n.lineas[li]; if (t <= l.t1 + 0.3) for (let k = 0; k < l.ws.length; k++) if (l.ws[k][1] <= t) pk = li + ':' + k; }
+  if (pk !== palOn) {
+    document.querySelector('.w.on')?.classList.remove('on');
+    if (pk) { const [a, k] = pk.split(':'); document.querySelector('.w[data-l="' + a + '"][data-k="' + k + '"]')?.classList.add('on'); }
+    palOn = pk;
+  }
+  if (!n.video && n.cues.length) {
+    let im = n.cues[0][0]; for (const [img, c] of n.cues) if (c <= t + 0.45) im = img;
+    if (im !== imgOn) { imgOn = im; ponerImg(im); }
+  }
+  // estado del micrófono
+  let txt = playing === 'rev' ? 'Revisando' : 'Listo', ab = -1;
+  if (playing === 'rec' && recS) {
+    const l = recS.lines.find(l => t < l.t1 + 0.4);
+    if (!l) txt = 'Terminando…';
+    else if (t >= l.t0 - 0.3) { txt = '● MICRÓFONO ABIERTO — tu línea'; ab = n.lineas.indexOf(l); }
+    else txt = 'Entras en ' + (l.t0 - t).toFixed(1) + ' s';
+  }
+  $('estado').textContent = txt;
+  if (ab !== recOn) {
+    document.querySelector('.ln.rec')?.classList.remove('rec');
+    if (ab >= 0) document.querySelector('.ln[data-i="' + ab + '"]')?.classList.add('rec');
+    document.body.classList.toggle('abierto', ab >= 0); recOn = ab;
+  }
+}
+async function ponerImg(path){
+  let u; try { u = await urlDe(path); } catch { return; }
+  if (imgOn !== path) return;
+  const a = $('imgA'), b = $('imgB'), vis = a.style.opacity === '0' ? b : a, oc = vis === a ? b : a;
+  oc.src = u; oc.style.opacity = 1; vis.style.opacity = 0;
+}
+function bucle(){
+  if (!$('app').hidden && DATA.length) {
+    let t = pos();
+    if (playing && ((hasta != null && t >= hasta) || t >= N().dur)) { const fin = t >= N().dur; detener(true); if (fin) off = 0; t = off; }
+    marcar(Math.max(0, t));
+    if (N().video) { const v = $('vid'), d = Math.abs(v.currentTime - Math.max(0, t)); if (v.readyState && d > (playing ? 0.15 : 0.04)) v.currentTime = Math.max(0, t); }
+    const target = peak > 0 ? Math.max(0, (20 * Math.log10(peak) + 60) / 60) : 0; peak = 0;
+    shown = target > shown ? target : shown * 0.9;
+    $('meter').firstElementChild.style.width = (Math.min(1, shown) * 100).toFixed(1) + '%';
+  }
+  requestAnimationFrame(bucle);
+}
+
+/* ---------- eventos ---------- */
+$('showBtn').onclick = () => root && NFS.show(root.path);
+$('openBtn').onclick = pickProject; $('changeBtn').onclick = pickProject;
+$('bRec').onclick = () => tocar(off >= N().dur - 0.5 ? 0 : off, 'rec');
+$('bRev').onclick = () => tocar(off >= N().dur - 0.5 ? 0 : off, 'rev');
+$('bStop').onclick = () => detener(true);
+$('expBtn').onclick = exportar;
+$('barra').oninput = e => ir(+e.target.value);
+$('barra').onchange = e => e.target.blur();
+$('musica').onchange = e => { pref.musica = e.target.checked; savePref(); if (grafo) grafo.gM.gain.value = pref.musica ? 1 : 0; };
+$('micSel').onchange = e => { pref.mic = e.target.value; savePref(); ensureMic(); };
+$('sinkRec').onchange = e => { pref.sinkRec = e.target.value; savePref(); };
+$('sinkRev').onchange = e => { pref.sinkRev = e.target.value; savePref(); };
+$('adj').oninput = e => { proj.adj = +e.target.value; controles(); };
+$('gan').oninput = e => { proj.gan = +e.target.value; controles(); };
+$('adj').onchange = $('gan').onchange = e => { e.target.blur(); saveProj(); if (playing === 'rev') tocar(pos(), 'rev', { hasta }); };
+$('guion').addEventListener('click', e => {
+  const w = e.target.closest('.w'); if (!w) return;
+  const i = +w.dataset.l; ponerFoco(i, false); ir(N().lineas[i].ws[+w.dataset.k][1] - 0.15);
+});
+navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (!$('app').hidden) dispositivos(); });
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+document.addEventListener('keydown', e => {
+  if ($('app').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(SELECT|TEXTAREA)$/.test(e.target.tagName) || (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range')) return;
+  const k = e.key;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) (playing ? $('bStop') : $('bRev')).click(); }
+  else if (k === 'r' || k === 'R') { if (!e.repeat) { if (playing) detener(true); $('bRec').click(); } }
+  else if (k === 'Enter') { e.preventDefault(); if (!e.repeat && foco >= 0) grabarLinea(foco); }
+  else if (k === 'Escape') { if (playing === 'rec') toast('Detenido sin guardar'); detener(false); }
+  else if (k === 'ArrowDown' || k === 'ArrowUp') {
+    e.preventDefault();
+    const i = Math.max(0, Math.min(N().lineas.length - 1, (foco < 0 ? 0 : foco) + (k === 'ArrowDown' ? 1 : -1)));
+    detener(true); ponerFoco(i, true);
+  }
+  else if (/^[0-9]$/.test(k) && foco >= 0) { elegir(foco, +k).then(ok => { if (ok) contexto(foco); else toast('Esa línea no tiene toma ' + k); }); }
+});
+window.addEventListener('beforeunload', e => { if (playing === 'rec') { e.preventDefault(); e.returnValue = ''; } });
+
+(async function boot(){
+  requestAnimationFrame(bucle);
+  if (NFS) {
+    $('showBtn').hidden = false;
+    let p = null; try { p = localStorage.getItem('estudio-dir'); } catch {}
+    p = (await NFS.arg()) || p;
+    try { if (!p || await NFS.kind(p) !== 'dir') throw 0; await openProject(new NDir(p)); }
+    catch { try { await openProject(new NDir(await NFS.defaultDir())); } catch(e){ toast('No se pudo abrir el proyecto de ejemplo: ' + e.message, true); } }
+    return;
+  }
+  if (!('showDirectoryPicker' in window)) { $('unsupported').hidden = false; $('openBtn').disabled = true; return; }
+  const last = await idb('readonly', s => s.get('last')).catch(() => null);
+  if (last) {
+    const b = $('reopenBtn'); b.hidden = false; b.textContent = 'Continuar con «' + last.name + '»';
+    b.onclick = async () => {
+      try { if (await last.requestPermission({ mode:'readwrite' }) === 'granted') await openProject(last); else toast('Sin permiso para esa carpeta', true); }
+      catch(e){ toast('No se pudo reabrir: ' + e.message, true); }
+    };
+  }
+})();
+</script>
+</body>
+</html>

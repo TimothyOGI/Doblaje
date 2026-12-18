@@ -1,0 +1,34 @@
+{
+  "name": "estudio-doblaje",
+  "productName": "Estudio de doblaje",
+  "version": "2.0.0",
+  "description": "Graba voces reales sobre una pista, linea por linea, con guion tipo karaoke.",
+  "author": "Estudio de doblaje",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "prueba": "xvfb-run -a node pruebas/prueba.js",
+    "windows": "bash construir-windows.sh"
+  },
+  "build": {
+    "appId": "local.estudio.doblaje",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**"
+    ],
+    "extraResources": [
+      {
+        "from": "proyectos/cantata",
+        "to": "proyectos/cantata"
+      }
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Arma el instalador de Windows (x64) desde Linux, sin wine:
+#   1) electron-builder deja la app en dist/win-unpacked
+#   2) makensis la empaqueta con installer.nsi  ->  dist/Instalar-Estudio-de-doblaje.exe
+set -euo pipefail
+cd "$(dirname "$0")"
+[ -d node_modules ] || npm install
+rm -rf dist
+npx electron-builder --win dir --x64
+# solo se dejan los idiomas que se usan (ahorra ~40 MB)
+find dist/win-unpacked/locales -name '*.pak' ! -name 'es.pak' ! -name 'es-419.pak' ! -name 'en-US.pak' -delete
+CACHE="$HOME/.cache/electron-builder/nsis/nsis-3.0.4.1"
+if command -v makensis >/dev/null; then makensis -V2 installer.nsi
+elif [ -x "$CACHE/linux/makensis" ]; then NSISDIR="$CACHE" "$CACHE/linux/makensis" -V2 installer.nsi
+else echo "Falta makensis: apt-get install -y nsis" >&2; exit 1; fi
+ls -la dist/*.exe
