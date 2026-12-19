@@ -1,7 +1,7 @@
 {
   "name": "estudio-doblaje",
   "productName": "Estudio de doblaje",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "Graba voces reales sobre una pista, linea por linea, con guion tipo karaoke.",
   "author": "Estudio de doblaje",
   "main": "main.js",
@@ -21,6 +21,10 @@
       {
         "from": "proyectos/cantata",
         "to": "proyectos/cantata"
+      },
+      {
+        "from": "vendor/ffmpeg",
+        "to": "ffmpeg"
       }
     ],
     "win": {
