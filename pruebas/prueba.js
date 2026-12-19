@@ -22,6 +22,10 @@ const fs = require('fs'), path = require('path'), os = require('os');
   const linea = await p.evaluate(() => { const i = N().lineas.findIndex(esMia); ponerFoco(i, false); const l = N().lineas[i]; return { i, id: l.id, espera: (Math.min(ROLL, l.t0) + l.t1 - l.t0 + POST + 1.5) * 1000 }; });
   for (let k = 0; k < 2; k++) { await p.keyboard.press('Enter'); await p.waitForTimeout(linea.espera); }
   ok(await p.evaluate(id => (T[id] || []).length === 2 && proj.sel[id] === 2, linea.id), 'graba dos tomas de la línea ' + linea.id);
+  // una toma grabada muy bajito (40 dB menos) debe subir a un nivel de diálogo sin saturar
+  const niv = await p.evaluate(id => { const tk = T[id][0], d = tk.buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] *= 0.01; tk.niv = 0;
+    const g = nivel(tk); let pico = 0; for (const x of d) pico = Math.max(pico, Math.abs(x) * g); tk.niv = 0; for (let i = 0; i < d.length; i++) d[i] *= 100; return { g, pico }; }, linea.id);
+  ok(niv.g > 5 && niv.pico <= 0.9, 'nivela una toma baja (×' + niv.g.toFixed(1) + ', pico ' + niv.pico.toFixed(2) + ')');
   await p.keyboard.press('1'); await p.waitForTimeout(1200);
   ok(await p.evaluate(id => playing === 'rev' && proj.sel[id] === 1, linea.id), 'tecla 1: elige la toma 1 y la reproduce en contexto');
   if (st.video) ok(await p.evaluate(() => !$('vid').paused && Math.abs($('vid').currentTime - pos()) < 0.4), 'el video sigue a la pista');

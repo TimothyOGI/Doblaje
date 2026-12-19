@@ -143,6 +143,8 @@
       <h3>Ajustes de las tomas</h3>
       <label class="l"><span><b>Sincronía:</b> <span id="adjV"></span></span><input type="range" id="adj" min="-150" max="400" step="5"></label>
       <p class="hint">Si al revisar tus tomas suenan tarde, súbelo; si entran antes de tiempo, bájalo. Se aplica a todas.</p>
+      <label class="sw"><input type="checkbox" id="nivelar"> Nivelar el volumen de las tomas</label>
+      <p class="hint">Sube cada toma a un volumen normal de diálogo aunque el micrófono capte bajito. No cambia el archivo grabado.</p>
       <label class="l"><span><b>Volumen de tomas:</b> <span id="ganV"></span></span><input type="range" id="gan" min="-12" max="24" step="1"></label>
     </div>
     <div class="grp">
@@ -400,6 +402,21 @@ async function decodSel(i){
   }
 }
 
+/* Cuánto hay que subir (o bajar) una toma para que la voz quede a un volumen normal de diálogo.
+   Apunta a -20 dB de promedio en las partes habladas, sin dejar que el pico pase de -1 dB.
+   No modifica el archivo: se aplica al reproducir y al exportar, así también arregla tomas ya grabadas. */
+function nivel(tk){
+  if (tk.niv) return tk.niv;
+  const d = tk.buf.getChannelData(0); let pico = 0;
+  for (let i = 0; i < d.length; i++) { const a = d[i] < 0 ? -d[i] : d[i]; if (a > pico) pico = a; }
+  if (pico < 0.0005) return tk.niv = 1;                       // silencio: no hay nada que subir
+  const W = 2400, rms = [];                                   // ventanas de 50 ms
+  for (let i = 0; i + W <= d.length; i += W) { let q = 0; for (let k = i; k < i + W; k++) q += d[k] * d[k]; rms.push(Math.sqrt(q / W)); }
+  const tope = Math.max(...rms), habla = rms.filter(r => r > tope * 0.25);
+  const medio = Math.sqrt(habla.reduce((a, r) => a + r * r, 0) / (habla.length || 1)) || pico;
+  return tk.niv = Math.min(0.1 / medio, 0.89 / pico, 316);    // 0.1 = -20 dB, 0.89 = -1 dB, tope +50 dB
+}
+
 /* Arma la mezcla en cualquier contexto (en vivo o para exportar).
    modo 'rec': mis líneas en silencio (o solo la línea `solo`); el resto con su toma elegida o la pista.
    modo 'rev': cada línea con su toma elegida; si no tiene, la pista. */
@@ -427,7 +444,7 @@ function programar(ac, i, desde, now, o){
       if (ini + d > desde + 0.02) {
         const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = tk.buf; s.connect(g); g.connect(gT);
         const when = Math.max(now, now + ini - desde), o2 = Math.max(0, desde - ini);
-        g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + 0.02);
+        g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(proj.nivelar === false ? 1 : nivel(tk), when + 0.02);
         s.start(when, o2); srcs.push(s);
       }
     }
@@ -642,6 +659,7 @@ function controles(){
   } }, h('span', null, QUIEN[id])));
   $('musica').checked = pref.musica;
   $('adj').value = proj.adj || 0; $('adjV').textContent = (proj.adj > 0 ? '+' : '') + (proj.adj || 0) + ' ms';
+  $('nivelar').checked = proj.nivelar !== false;
   $('gan').value = proj.gan || 0; $('ganV').textContent = (proj.gan > 0 ? '+' : '') + (proj.gan || 0) + ' dB';
 }
 function ui(){
@@ -722,6 +740,7 @@ $('micSel').onchange = e => { pref.mic = e.target.value; savePref(); ensureMic()
 $('sinkRec').onchange = e => { pref.sinkRec = e.target.value; savePref(); };
 $('sinkRev').onchange = e => { pref.sinkRev = e.target.value; savePref(); };
 $('adj').oninput = e => { proj.adj = +e.target.value; controles(); };
+$('nivelar').onchange = e => { proj.nivelar = e.target.checked; saveProj(); if (playing === 'rev') tocar(pos(), 'rev', { hasta }); };
 $('gan').oninput = e => { proj.gan = +e.target.value; controles(); };
 $('adj').onchange = $('gan').onchange = e => { e.target.blur(); saveProj(); if (playing === 'rev') tocar(pos(), 'rev', { hasta }); };
 $('guion').addEventListener('click', e => {
